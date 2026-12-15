@@ -6,7 +6,7 @@ Base URL: `https://<your-app>.onrender.com` in production, `http://127.0.0.1:500
 
 - Request and response bodies are JSON (`Content-Type: application/json`).
 - **Authentication:** session cookie. Log in with `POST /api/auth/login` and the server sets a signed, `HttpOnly`, `Secure`, `SameSite=Lax` cookie named `session`. The browser sends it automatically on later requests.
-- **CSRF:** every `POST`, `PATCH` and `DELETE` must send the `X-CSRFToken` header. The token is in the page's `<meta name="csrf-token">`. Missing or wrong token → `400`.
+- **CSRF:** every `POST`, `PATCH` and `DELETE` must send the `X-CSRFToken` header. The token is in the page's `<meta name="csrf-token">`, and login/register return a fresh one as `csrf_token` (the session is reset on login). Over HTTPS, Flask-WTF also checks that the `Referer` header is from the same site; browsers send it automatically, curl/Postman must add it. Missing or wrong token → `400`.
 - **Errors** always have this shape:
   ```json
   { "error": "Validation failed", "fields": { "title": "title must be at least 2 characters" } }
@@ -51,14 +51,14 @@ No auth. Used by Render's health check.
 ```
 Rules: name 2–80 chars; valid email ≤255; password 8–128 chars with a letter and a number.
 
-`201` → `{"user": {"id": 1, "name": "Sirojbek", "email": "siroj@example.com"}}` and the session cookie is set (logged in).
+`201` → `{"user": {"id": 1, "name": "Sirojbek", "email": "siroj@example.com"}, "csrf_token": "..."}` and the session cookie is set (logged in).
 Errors: `400` not JSON · `409` email taken · `422` validation · `429` limit.
 
 ### `POST /api/auth/login`
 ```json
 { "email": "siroj@example.com", "password": "secret123" }
 ```
-`200` → `{"user": {...}}` and `Set-Cookie: session=...; Secure; HttpOnly; SameSite=Lax`.
+`200` → `{"user": {...}, "csrf_token": "..."}` and `Set-Cookie: session=...; Secure; HttpOnly; Path=/; SameSite=Lax`.
 Errors: `401` `{"error": "Invalid email or password"}` (same message for unknown email and wrong password) · `429` after 5 tries/minute.
 
 ### `POST /api/auth/logout`
@@ -142,15 +142,6 @@ Example: `GET /api/projects/1/tasks?assignee=me&due=week`
 
 ---
 
-## Example: full request/response with curl
+## Examples
 
-```bash
-# 1. get a CSRF token and session cookie from any page
-curl -c jar.txt -s https://<your-app>.onrender.com/login | grep csrf-token
-# 2. log in (paste the token)
-curl -b jar.txt -c jar.txt -i https://<your-app>.onrender.com/api/auth/login \
-  -H "Content-Type: application/json" -H "X-CSRFToken: <token>" \
-  -d '{"email":"siroj@example.com","password":"secret123"}'
-# 3. list projects
-curl -b jar.txt https://<your-app>.onrender.com/api/projects
-```
+See [DEMO.md](DEMO.md) for curl commands with real responses from the deployed app.

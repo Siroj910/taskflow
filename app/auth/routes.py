@@ -1,6 +1,7 @@
 """Auth API. Session-based: Flask signs a cookie that identifies the user."""
 from flask import jsonify, session
 from flask_login import current_user, login_required, login_user, logout_user
+from flask_wtf.csrf import generate_csrf
 
 from ..api_utils import error, json_body
 from ..extensions import db, limiter
@@ -27,7 +28,8 @@ def register():
     db.session.commit()
     session.clear()  # new session on login, prevents session fixation
     login_user(user)
-    return jsonify(user=user.to_dict()), 201
+    # The session was reset, so hand back the new CSRF token for API clients (Postman, curl).
+    return jsonify(user=user.to_dict(), csrf_token=generate_csrf()), 201
 
 
 @bp.post("/login")
@@ -45,7 +47,7 @@ def login():
         return error("Invalid email or password", 401)
     session.clear()
     login_user(user)
-    return jsonify(user=user.to_dict()), 200
+    return jsonify(user=user.to_dict(), csrf_token=generate_csrf()), 200
 
 
 @bp.post("/logout")
