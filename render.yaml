@@ -1,0 +1,31 @@
+# Render Blueprint: creates the web service and the PostgreSQL database together.
+# Docs: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: taskflow
+    runtime: python
+    plan: free
+    region: frankfurt
+    buildCommand: pip install -r requirements.txt
+    # Free plan has no pre-deploy step, so run migrations just before starting gunicorn.
+    startCommand: flask --app wsgi db upgrade && gunicorn wsgi:app -c gunicorn.conf.py
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: SECRET_KEY
+        generateValue: true          # Render creates a random secret, never stored in Git
+      - key: DATABASE_URL
+        fromDatabase:
+          name: taskflow-db
+          property: connectionString # internal URL on Render's private network
+      - key: RATELIMIT_DEFAULT
+        value: 300 per minute
+
+databases:
+  - name: taskflow-db
+    plan: free
+    region: frankfurt
+    databaseName: taskflow
+    user: taskflow

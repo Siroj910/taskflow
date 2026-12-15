@@ -1,0 +1,14 @@
+# secrets
+.env
+# local environment and data
+.venv/
+instance/
+*.db
+# Python caches
+__pycache__/
+*.pyc
+.pytest_cache/
+# OS / editor
+.DS_Store
+.vscode/
+.idea/

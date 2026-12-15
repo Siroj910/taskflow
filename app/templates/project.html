@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% block title %}Project{% endblock %}
+{% block content %}
+<div id="project-root" data-project-id="{{ project_id }}">
+  <nav aria-label="breadcrumb"><ol class="breadcrumb small">
+    <li class="breadcrumb-item"><a href="{{ url_for('pages.dashboard') }}">Dashboard</a></li>
+    <li class="breadcrumb-item active" aria-current="page" id="crumb-title">Project</li>
+  </ol></nav>
+
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+      <h1 class="h3 mb-1" id="project-title">Loading…</h1>
+      <p class="text-secondary mb-0" id="project-description"></p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <button class="btn btn-primary" id="new-task-btn">New task</button>
+      <button class="btn btn-outline-secondary owner-only d-none" data-bs-toggle="modal" data-bs-target="#members-modal">Members</button>
+      <button class="btn btn-outline-secondary owner-only d-none" id="edit-project-btn">Edit</button>
+      <button class="btn btn-outline-danger owner-only d-none" id="delete-project-btn">Delete</button>
+    </div>
+  </div>
+
+  <div class="mb-3">
+    <div class="progress" role="progressbar" aria-label="Project progress" aria-valuemin="0" aria-valuemax="100" id="progress">
+      <div class="progress-bar bg-success" id="progress-bar"></div>
+    </div>
+    <div class="small text-secondary mt-1" id="progress-text"></div>
+  </div>
+
+  <div class="toolbar d-flex flex-wrap gap-2 align-items-center mb-3">
+    <div class="btn-group" role="group" aria-label="View">
+      <input type="radio" class="btn-check" name="view" id="view-board" value="board" checked>
+      <label class="btn btn-outline-secondary btn-sm" for="view-board">Board</label>
+      <input type="radio" class="btn-check" name="view" id="view-list" value="list">
+      <label class="btn btn-outline-secondary btn-sm" for="view-list">List</label>
+    </div>
+    <input type="search" id="search" class="form-control form-control-sm toolbar-search" placeholder="Search tasks…" aria-label="Search tasks" maxlength="100">
+    <select id="f-assignee" class="form-select form-select-sm w-auto" aria-label="Filter by assignee">
+      <option value="">Anyone</option><option value="me">Assigned to me</option><option value="none">Unassigned</option>
+    </select>
+    <select id="f-priority" class="form-select form-select-sm w-auto" aria-label="Filter by priority">
+      <option value="">Any priority</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
+    </select>
+    <select id="f-due" class="form-select form-select-sm w-auto" aria-label="Filter by due date">
+      <option value="">Any due date</option><option value="week">Due this week</option><option value="overdue">Overdue</option>
+    </select>
+    <button class="btn btn-link btn-sm d-none" id="clear-filters">Clear filters</button>
+  </div>
+
+  <div class="row g-3" id="board">
+    {% for key, label in [("todo","To do"),("in_progress","In progress"),("done","Done")] %}
+    <div class="col-md-4">
+      <section class="card board-col h-100" aria-labelledby="col-{{ key }}">
+        <div class="card-header d-flex justify-content-between align-items-center">
+          <h2 class="h6 mb-0" id="col-{{ key }}"><span class="status-dot status-{{ key }}"></span>{{ label }}</h2>
+          <span class="badge text-bg-light" id="count-{{ key }}">0</span>
+        </div>
+        <div class="card-body d-flex flex-column gap-2 dropzone" data-status="{{ key }}"></div>
+      </section>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div id="list" class="card d-none">
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th scope="col"><button class="sort-btn" data-sort="title">Task</button></th>
+            <th scope="col"><button class="sort-btn" data-sort="status">Status</button></th>
+            <th scope="col"><button class="sort-btn" data-sort="priority">Priority</button></th>
+            <th scope="col" class="d-none d-sm-table-cell"><button class="sort-btn" data-sort="due_date">Due</button></th>
+            <th scope="col" class="d-none d-md-table-cell"><button class="sort-btn" data-sort="assignee">Assignee</button></th>
+          </tr>
+        </thead>
+        <tbody id="list-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Task create/edit -->
+<div class="modal fade" id="task-modal" tabindex="-1" aria-labelledby="task-modal-title" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-scrollable"><form class="modal-content" id="task-form" novalidate>
+    <div class="modal-header"><h2 class="modal-title h5" id="task-modal-title">New task</h2>
+      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body">
+      <input type="hidden" id="t-id">
+      <div class="mb-3">
+        <label for="t-title" class="form-label">Title</label>
+        <input id="t-title" class="form-control" required minlength="2" maxlength="200">
+        <div class="invalid-feedback">Title must be 2 to 200 characters.</div>
+      </div>
+      <div class="mb-3">
+        <label for="t-description" class="form-label">Description <span class="text-secondary">(optional)</span></label>
+        <textarea id="t-description" class="form-control" rows="3" maxlength="2000"></textarea>
+      </div>
+      <div class="row g-2">
+        <div class="col-6 mb-3">
+          <label for="t-status" class="form-label">Status</label>
+          <select id="t-status" class="form-select">
+            <option value="todo">To do</option><option value="in_progress">In progress</option><option value="done">Done</option>
+          </select>
+        </div>
+        <div class="col-6 mb-3">
+          <label for="t-priority" class="form-label">Priority</label>
+          <select id="t-priority" class="form-select">
+            <option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option>
+          </select>
+        </div>
+        <div class="col-6 mb-3">
+          <label for="t-due" class="form-label">Due date</label>
+          <input type="date" id="t-due" class="form-control">
+          <div class="invalid-feedback">Due date can't be in the past.</div>
+        </div>
+        <div class="col-6 mb-3">
+          <label for="t-assignee" class="form-label">Assignee</label>
+          <select id="t-assignee" class="form-select"></select>
+        </div>
+      </div>
+      <section id="comments-section" class="d-none border-top pt-3" aria-labelledby="comments-title">
+        <h3 class="h6" id="comments-title">Comments</h3>
+        <ul class="list-unstyled d-flex flex-column gap-2 mb-2" id="comment-list"></ul>
+        <div class="d-flex gap-2">
+          <label for="c-body" class="visually-hidden">Write a comment</label>
+          <textarea id="c-body" class="form-control form-control-sm" rows="1" maxlength="2000" placeholder="Write a comment…"></textarea>
+          <button type="button" class="btn btn-sm btn-outline-primary" id="c-send">Send</button>
+        </div>
+      </section>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline-danger me-auto d-none" id="t-delete">Delete</button>
+      <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+      <button type="submit" class="btn btn-primary">Save</button>
+    </div>
+  </form></div>
+</div>
+
+<!-- Edit project -->
+<div class="modal fade" id="edit-project-modal" tabindex="-1" aria-labelledby="edit-project-title" aria-hidden="true">
+  <div class="modal-dialog"><form class="modal-content" id="edit-project-form" novalidate>
+    <div class="modal-header"><h2 class="modal-title h5" id="edit-project-title">Edit project</h2>
+      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body">
+      <div class="mb-3">
+        <label for="ep-title" class="form-label">Title</label>
+        <input id="ep-title" class="form-control" required minlength="2" maxlength="120">
+        <div class="invalid-feedback">Title must be 2 to 120 characters.</div>
+      </div>
+      <div class="mb-3">
+        <label for="ep-description" class="form-label">Description</label>
+        <textarea id="ep-description" class="form-control" rows="3" maxlength="2000"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+      <button type="submit" class="btn btn-primary">Save</button>
+    </div>
+  </form></div>
+</div>
+
+<!-- Members -->
+<div class="modal fade" id="members-modal" tabindex="-1" aria-labelledby="members-title" aria-hidden="true">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h2 class="modal-title h5" id="members-title">Members</h2>
+      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+    <div class="modal-body">
+      <ul class="list-group mb-3" id="member-list"></ul>
+      <form id="member-form" class="d-flex gap-2" novalidate>
+        <label for="m-email" class="visually-hidden">Email</label>
+        <input type="email" id="m-email" class="form-control" placeholder="teammate@example.com" required>
+        <button class="btn btn-primary" type="submit">Add</button>
+      </form>
+      <div class="form-text">They need to have signed up first.</div>
+    </div>
+  </div></div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/project.js') }}"></script>{% endblock %}

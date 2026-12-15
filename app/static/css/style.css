@@ -1,0 +1,44 @@
+/* Custom styles on top of Bootstrap 5. */
+.demo-task { height: 2.25rem; border-radius: .5rem; background: var(--bs-primary-bg-subtle); margin-bottom: .5rem; }
+.demo-task.done { background: var(--bs-success-bg-subtle); }
+
+.project-card { transition: transform .15s ease, box-shadow .15s ease; }
+.project-card:hover { transform: translateY(-2px); box-shadow: 0 .5rem 1rem rgba(0,0,0,.08); }
+
+.board-col > .card-body { min-height: 8rem; background: var(--bs-light-bg-subtle); }
+.task-card { cursor: pointer; border-left: 4px solid var(--bs-secondary-border-subtle); }
+.task-card:hover, .task-card:focus { box-shadow: 0 .25rem .75rem rgba(0,0,0,.08); outline: none; }
+.task-card.priority-high { border-left-color: var(--bs-danger); }
+.task-card.priority-medium { border-left-color: var(--bs-warning); }
+.task-card.priority-low { border-left-color: var(--bs-info); }
+.task-card .overdue { color: var(--bs-danger); font-weight: 600; }
+
+.progress { height: .6rem; }
+
+@media (max-width: 575.98px) {
+  .display-5 { font-size: 2rem; }
+}
+
+/* Board extras: status dots, drag and drop, list view */
+.status-dot { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; margin-right: .4rem; }
+.status-todo { background: var(--bs-secondary); }
+.status-in_progress { background: var(--bs-primary); }
+.status-done { background: var(--bs-success); }
+
+.toolbar-search { max-width: 16rem; }
+.task-card[draggable="true"] { cursor: grab; }
+.task-card.dragging { opacity: .5; }
+.dropzone.drag-over { background: var(--bs-primary-bg-subtle); outline: 2px dashed var(--bs-primary); outline-offset: -4px; }
+
+.sort-btn { background: none; border: 0; padding: 0; font-weight: 600; color: inherit; }
+.sort-btn[aria-sort="ascending"]::after { content: " ▲"; font-size: .7em; }
+.sort-btn[aria-sort="descending"]::after { content: " ▼"; font-size: .7em; }
+#list-body tr { cursor: pointer; }
+.priority-pill { font-size: .75rem; }
+
+.comment { background: var(--bs-light-bg-subtle); border-radius: .5rem; padding: .5rem .75rem; }
+.comment-body { white-space: pre-wrap; word-break: break-word; }
+
+@media (max-width: 575.98px) {
+  .toolbar-search { max-width: none; flex: 1 1 100%; }
+}

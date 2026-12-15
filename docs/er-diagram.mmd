@@ -1,0 +1,49 @@
+erDiagram
+    USERS ||--o{ PROJECTS : "owns"
+    USERS ||--o{ PROJECT_MEMBERS : "is member via"
+    PROJECTS ||--|{ PROJECT_MEMBERS : "has"
+    PROJECTS ||--o{ TASKS : "contains"
+    USERS |o--o{ TASKS : "is assigned"
+    TASKS ||--o{ COMMENTS : "has"
+    USERS ||--o{ COMMENTS : "writes"
+
+    USERS {
+        int id PK
+        varchar(80) name "NOT NULL"
+        varchar(255) email UK "NOT NULL"
+        varchar(255) password_hash "NOT NULL, scrypt"
+        timestamptz created_at "NOT NULL"
+    }
+    PROJECTS {
+        int id PK
+        int owner_id FK "users.id ON DELETE RESTRICT"
+        varchar(120) title "NOT NULL"
+        text description
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    PROJECT_MEMBERS {
+        int project_id PK,FK "projects.id ON DELETE CASCADE"
+        int user_id PK,FK "users.id ON DELETE CASCADE"
+        varchar(10) role "CHECK owner|member"
+        timestamptz joined_at
+    }
+    TASKS {
+        int id PK
+        int project_id FK "projects.id ON DELETE CASCADE"
+        int assignee_id FK "users.id ON DELETE SET NULL, nullable"
+        varchar(200) title "NOT NULL"
+        text description
+        varchar(20) status "CHECK todo|in_progress|done"
+        varchar(10) priority "CHECK low|medium|high"
+        date due_date
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    COMMENTS {
+        int id PK
+        int task_id FK "tasks.id ON DELETE CASCADE"
+        int user_id FK "users.id ON DELETE CASCADE"
+        text body "NOT NULL"
+        timestamptz created_at
+    }
